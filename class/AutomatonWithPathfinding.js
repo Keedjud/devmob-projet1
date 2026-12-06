@@ -205,20 +205,20 @@ export default class AutomatonWithPathfinding extends Automaton {
   }
 
   /**
-   * Dessine un carré de couleur au milieu d'une case (ex. pour marquer la destination).
+   * Dessine une image dans une case (ex. Sacha sur la destination),
+   * haute comme la case et centrée, sans la déformer.
    *
    * @param {CanvasRenderingContext2D} ctx
    * @param {{row: number, col: number}} cell
-   * @param {string} color
+   * @param {HTMLImageElement} image Image déjà chargée.
+   * @param {number} [alpha=1] Opacité : 1 = opaque, plus petit = transparent.
    */
-  drawMarker(ctx, { row, col }, color) {
-    const margin = this.cellSize * 0.2; // un peu plus petit que la case
-    ctx.fillStyle = color;
-    ctx.fillRect(
-      col * this.cellSize + margin,
-      row * this.cellSize + margin,
-      this.cellSize - 2 * margin,
-      this.cellSize - 2 * margin,
-    );
+  drawImageInCell(ctx, cell, image, alpha = 1) {
+    const height = this.cellSize;
+    const width = (height * image.width) / image.height;
+    const center = this.cellToPosition(cell);
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(image, center.x - width / 2, center.y - height / 2, width, height);
+    ctx.globalAlpha = 1; // on remet l'opacité normale pour la suite du dessin
   }
 }
