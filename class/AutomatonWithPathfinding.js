@@ -144,25 +144,39 @@ export default class AutomatonWithPathfinding extends Automaton {
    * Une diagonale n'est permise que si les deux cases orthogonales qui la
    * bordent sont libres : on ne coupe pas le coin d'un mur.
    *
+   * L'ORDRE des voisins compte : le BFS compte un pas en diagonale comme un pas droit,
+   * donc plusieurs chemins ont souvent le même nombre de pas. Le BFS garde le premier
+   * qu'il découvre. En listant d'abord les 4 voisins droits, puis les diagonales,
+   * on favorise les pas droits et on évite une partie des zigzags en diagonale.
+   * (Le nombre de pas reste le même)
+   *
    * @param {{row: number, col: number}} cell
    * @returns {{row: number, col: number}[]}
    */
   getWalkableNeighbors({ row, col }) {
+    // Déplacements possibles [dRow, dCol] : d'abord haut, bas, gauche, droite, puis les 4 diagonales.
+    const directions = [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1], // droits
+      [-1, -1],
+      [-1, 1],
+      [1, -1],
+      [1, 1], // diagonales
+    ];
+
     const neighbors = [];
-    for (let dRow = -1; dRow <= 1; dRow++) {
-      for (let dCol = -1; dCol <= 1; dCol++) {
-        if (dRow === 0 && dCol === 0) continue; // la case elle-même
+    for (const [dRow, dCol] of directions) {
+      const r = row + dRow;
+      const c = col + dCol;
+      if (!this.isFree(r, c)) continue; // mur ou hors de la grille
 
-        const r = row + dRow;
-        const c = col + dCol;
-        if (!this.isFree(r, c)) continue;
+      // Diagonale : la case à côté (même ligne) et celle au-dessus/dessous (même colonne) doivent être libres.
+      const diagonal = dRow !== 0 && dCol !== 0;
+      if (diagonal && !(this.isFree(row, c) && this.isFree(r, col))) continue;
 
-        // Diagonale : la case à côté (même ligne) et celle au-dessus/dessous (même colonne) doivent être libres.
-        const diagonal = dRow !== 0 && dCol !== 0;
-        if (diagonal && !(this.isFree(row, c) && this.isFree(r, col))) continue;
-
-        neighbors.push({ row: r, col: c });
-      }
+      neighbors.push({ row: r, col: c });
     }
     return neighbors;
   }
@@ -218,7 +232,13 @@ export default class AutomatonWithPathfinding extends Automaton {
     const width = (height * image.width) / image.height;
     const center = this.cellToPosition(cell);
     ctx.globalAlpha = alpha;
-    ctx.drawImage(image, center.x - width / 2, center.y - height / 2, width, height);
+    ctx.drawImage(
+      image,
+      center.x - width / 2,
+      center.y - height / 2,
+      width,
+      height,
+    );
     ctx.globalAlpha = 1; // on remet l'opacité normale pour la suite du dessin
   }
 }

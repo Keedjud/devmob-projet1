@@ -24,7 +24,7 @@ import Tweens from "./class/Tweens.js";
 const CELL_SIZE = 24; // côté d'une case en pixels
 const INITIAL_PROB = 0.55; // probabilité qu'une case soit libre au départ
 const GENERATIONS = 8; // générations de lissage pour former des cavernes
-const SPEED = 0.15; // vitesse de Pikachu en pixels par milliseconde
+const SPEED = 0.2; // vitesse de Pikachu en pixels par milliseconde
 const UNREACHABLE_ALPHA = 0.5; // Sacha « fantôme » (transparent) si la destination est inaccessible
 
 // ---------------------------------------------------------------------------
