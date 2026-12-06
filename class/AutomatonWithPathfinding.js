@@ -1,4 +1,5 @@
 import Automaton, { ALIVE } from "./Automaton.js";
+import Vector2D from "./Vector2D.js";
 
 /**
  * Automate (terrain) capable de calculer des chemins.
@@ -19,6 +20,49 @@ export default class AutomatonWithPathfinding extends Automaton {
   isFree(row, col) {
     const inside = row >= 0 && row < this.rows && col >= 0 && col < this.cols;
     return inside && this.grid[row][col] === ALIVE;
+  }
+
+  /**
+   * Choisit une case libre au hasard.
+   *
+   * @returns {{row: number, col: number} | null} null s'il n'y a aucune case libre.
+   */
+  randomFreeCell() {
+    const freeCells = [];
+    for (let row = 0; row < this.rows; row++) {
+      for (let col = 0; col < this.cols; col++) {
+        if (this.isFree(row, col)) freeCells.push({ row, col });
+      }
+    }
+    if (freeCells.length === 0) return null;
+    return freeCells[Math.floor(Math.random() * freeCells.length)];
+  }
+
+  /**
+   * Case -> pixels : position du CENTRE de la case dans le canvas.
+   *
+   * @param {{row: number, col: number}} cell
+   * @returns {Vector2D}
+   */
+  cellToPosition({ row, col }) {
+    return new Vector2D({
+      x: (col + 0.5) * this.cellSize,
+      y: (row + 0.5) * this.cellSize,
+    });
+  }
+
+  /**
+   * Pixels -> case : quelle case contient ce point du canvas.
+   *
+   * @param {number} x
+   * @param {number} y
+   * @returns {{row: number, col: number}}
+   */
+  positionToCell(x, y) {
+    return {
+      row: Math.floor(y / this.cellSize),
+      col: Math.floor(x / this.cellSize),
+    };
   }
 
   /**
@@ -53,7 +97,9 @@ export default class AutomatonWithPathfinding extends Automaton {
    * Crée la carte de flux vide : une matrice rows × cols remplie de false.
    */
   initFlowMap() {
-    this.flowMap = Array.from({ length: this.rows }, () => new Array(this.cols).fill(false));
+    this.flowMap = Array.from({ length: this.rows }, () =>
+      new Array(this.cols).fill(false),
+    );
   }
 
   /**
