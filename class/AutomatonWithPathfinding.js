@@ -2,13 +2,35 @@ import Automaton, { ALIVE } from "./Automaton.js";
 import Vector2D from "./Vector2D.js";
 
 /**
+ * Crée une matrice rows × cols remplie de `value`.
+ * (Une nouvelle ligne à chaque fois, comme createGrid dans Automaton.)
+ */
+function createMatrix(rows, cols, value) {
+  return Array.from({ length: rows }, () => new Array(cols).fill(value));
+}
+
+/**
  * Automate (terrain) capable de calculer des chemins.
  *
  * Hérite d'Automaton : on garde la grille, la génération et le dessin,
  * et on ajoute seulement ce qui sert à la recherche de chemin.
  * Rappel : ALIVE (1) = case libre, DEAD (0) = mur.
+ *
+ * Personnalisation : on repère la « grande zone » (la plus grande caverne).
+ * Les autres cases libres sont des micro-cavernes, dessinées d'une 3e couleur.
  */
 export default class AutomatonWithPathfinding extends Automaton {
+  /**
+   * @param {object} options Options d'Automaton, plus :
+   * @param {string} options.pocketColor Couleur CSS des micro-cavernes.
+   */
+  constructor({ pocketColor, ...options }) {
+    super(options);
+    this.pocketColor = pocketColor;
+    // mainZone[row][col] vaut true si la case fait partie de la grande zone.
+    this.mainZone = createMatrix(this.rows, this.cols, false);
+  }
+
   /**
    * Une case est libre si elle est dans la grille et vivante.
    * (Pas de tore ici : hors de la grille = pas accessible.)
@@ -23,19 +45,71 @@ export default class AutomatonWithPathfinding extends Automaton {
   }
 
   /**
-   * Choisit une case libre au hasard.
+   * Repère la grande zone : la plus grande caverne (groupe de cases libres reliées).
+   * On réutilise flowFieldTo : depuis une case, toutes les cases qu'il atteint
+   * forment une caverne. On le fait pour chaque caverne et on garde la plus grande.
+   */
+  findMainZone() {
+    const seen = createMatrix(this.rows, this.cols, false); // cases déjà rangées dans une caverne
+    let biggest = [];
+
+    for (let row = 0; row < this.rows; row++) {
+      for (let col = 0; col < this.cols; col++) {
+        if (!this.isFree(row, col) || seen[row][col]) continue;
+
+        // Nouvelle caverne : la case de départ + toutes celles que le BFS a atteintes.
+        this.flowFieldTo(row, col);
+        const zone = [{ row, col }];
+        for (let r = 0; r < this.rows; r++) {
+          for (let c = 0; c < this.cols; c++) {
+            if (this.flowMap[r][c] !== false) zone.push({ row: r, col: c });
+          }
+        }
+
+        for (const cell of zone) seen[cell.row][cell.col] = true;
+        if (zone.length > biggest.length) biggest = zone;
+      }
+    }
+
+    this.mainZone = createMatrix(this.rows, this.cols, false);
+    for (const cell of biggest) this.mainZone[cell.row][cell.col] = true;
+  }
+
+  /**
+   * Choisit au hasard une case de la grande zone (pour le départ du cercle :
+   * ainsi il ne démarre jamais coincé dans une micro-caverne).
    *
    * @returns {{row: number, col: number} | null} null s'il n'y a aucune case libre.
    */
-  randomFreeCell() {
-    const freeCells = [];
+  randomMainZoneCell() {
+    const cells = [];
     for (let row = 0; row < this.rows; row++) {
       for (let col = 0; col < this.cols; col++) {
-        if (this.isFree(row, col)) freeCells.push({ row, col });
+        if (this.mainZone[row][col]) cells.push({ row, col });
       }
     }
-    if (freeCells.length === 0) return null;
-    return freeCells[Math.floor(Math.random() * freeCells.length)];
+    if (cells.length === 0) return null;
+    return cells[Math.floor(Math.random() * cells.length)];
+  }
+
+  /**
+   * Dessine le terrain comme Automaton, puis repeint les micro-cavernes
+   * (cases libres hors de la grande zone) avec pocketColor.
+   *
+   * @param {CanvasRenderingContext2D} ctx
+   */
+  draw(ctx) {
+    super.draw(ctx);
+    const size = this.cellSize;
+    const inner = Math.max(size - 1, 1); // même taille de case que dans Automaton
+    ctx.fillStyle = this.pocketColor;
+    for (let row = 0; row < this.rows; row++) {
+      for (let col = 0; col < this.cols; col++) {
+        if (this.isFree(row, col) && !this.mainZone[row][col]) {
+          ctx.fillRect(col * size, row * size, inner, inner);
+        }
+      }
+    }
   }
 
   /**
@@ -97,9 +171,7 @@ export default class AutomatonWithPathfinding extends Automaton {
    * Crée la carte de flux vide : une matrice rows × cols remplie de false.
    */
   initFlowMap() {
-    this.flowMap = Array.from({ length: this.rows }, () =>
-      new Array(this.cols).fill(false),
-    );
+    this.flowMap = createMatrix(this.rows, this.cols, false);
   }
 
   /**

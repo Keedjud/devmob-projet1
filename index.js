@@ -6,6 +6,8 @@
  * Étape 3 : un cercle est placé au centre d'une case libre au hasard.
  * Étape 4 : un clic choisit la destination (verte si accessible, rouge sinon).
  * Étape 5 : le cercle suit la flowMap case par case, animé par des tweens.
+ * Personnalisation : les micro-cavernes (hors de la grande zone) ont une 3e couleur
+ * et le cercle démarre toujours dans la grande zone.
  * Cellule vivante (1) = case libre, cellule morte (0) = mur.
  *
  * MainLoop est une variable globale créée par lib/mainloop.min.js (voir index.html).
@@ -45,13 +47,14 @@ const terrain = new AutomatonWithPathfinding({
   cellSize: CELL_SIZE,
   aliveColor: "hsl(40, 45%, 80%)", // case libre : sable clair
   deadColor: "hsl(220, 25%, 22%)", // mur : bleu ardoise foncé
+  pocketColor: "hsl(220, 12%, 42%)", // micro-caverne : gris-bleu, proche des murs
   // Règle « cavernes » B678/S345678 : regroupe les cases libres en grandes zones.
   birth: new Set([6, 7, 8]),
   survival: new Set([3, 4, 5, 6, 7, 8]),
 });
 
 /**
- * Génère un nouveau terrain : hasard puis lissage.
+ * Génère un nouveau terrain : hasard puis lissage, puis repérage de la grande zone.
  * Les générations sont calculées une seule fois ici : ensuite le terrain reste fixe.
  */
 function generateTerrain() {
@@ -59,14 +62,15 @@ function generateTerrain() {
   for (let i = 0; i < GENERATIONS; i++) {
     terrain.step();
   }
+  terrain.findMainZone();
 }
 
 generateTerrain();
-// Case de départ du cercle : une case libre. S'il n'y en a aucune, on régénère.
-let startCell = terrain.randomFreeCell();
+// Case de départ du cercle : une case de la grande zone. S'il n'y en a aucune, on régénère.
+let startCell = terrain.randomMainZoneCell();
 while (startCell === null) {
   generateTerrain();
-  startCell = terrain.randomFreeCell();
+  startCell = terrain.randomMainZoneCell();
 }
 
 // ---------------------------------------------------------------------------
