@@ -4,6 +4,7 @@
  * Étape 1 : génération du terrain (cavernes) et dessin avec MainLoop.
  * Étape 2 : le terrain sait calculer une carte de flux (flowMap) vers une destination.
  * Étape 3 : un cercle est placé au centre d'une case libre au hasard.
+ * Étape 4 : un clic choisit la destination (verte si accessible, rouge sinon).
  * Cellule vivante (1) = case libre, cellule morte (0) = mur.
  *
  * MainLoop est une variable globale créée par lib/mainloop.min.js (voir index.html).
@@ -73,17 +74,45 @@ const circle = new GridCircle({
   cell: startCell,
   position: terrain.cellToPosition(startCell), // centre de la case de départ
   radius: CELL_SIZE * 0.35, // tient dans une case
-  color: "hsl(5, 85%, 55%)", // rouge : bien visible sur le sable et les murs
+  color: "hsl(200, 90%, 45%)", // bleu : bien visible sur le sable et les murs
+});
+
+// ---------------------------------------------------------------------------
+// Destination
+// ---------------------------------------------------------------------------
+
+const REACHABLE_COLOR = "hsl(130, 70%, 40%)"; // vert : un chemin existe
+const UNREACHABLE_COLOR = "hsl(0, 80%, 50%)"; // rouge : aucun chemin
+
+let destination = null; // case choisie par l'utilisateur (null = pas encore choisie)
+let reachable = false; // le cercle peut-il atteindre la destination ?
+
+ctx.canvas.addEventListener("pointerdown", (event) => {
+  // Le canvas commence en (0, 0) de la fenêtre : clientX/Y sont aussi des coordonnées du canvas.
+  const cell = terrain.positionToCell(event.clientX, event.clientY);
+
+  // On ignore les clics hors de la grille ou sur un mur.
+  if (!terrain.isFree(cell.row, cell.col)) return;
+  // Le cercle est déjà sur cette case : rien à faire.
+  if (cell.row === circle.cell.row && cell.col === circle.cell.col) return;
+
+  destination = cell;
+  terrain.flowFieldTo(cell.row, cell.col);
+  // Si la case du cercle n'a pas de « prochaine case », il ne peut pas atteindre la destination.
+  reachable = terrain.flowMap[circle.cell.row][circle.cell.col] !== false;
 });
 
 // ---------------------------------------------------------------------------
 // Boucle MainLoop
 // ---------------------------------------------------------------------------
 
-// Tick de rendu : le terrain d'abord, puis le cercle par-dessus.
+// Tick de rendu : le terrain d'abord, puis la destination et le cercle par-dessus.
 // (Rien ne bouge encore, donc pas de setUpdate pour l'instant.)
 MainLoop.setDraw(() => {
   terrain.draw(ctx);
+  if (destination !== null) {
+    terrain.drawMarker(ctx, destination, reachable ? REACHABLE_COLOR : UNREACHABLE_COLOR);
+  }
   circle.draw(ctx);
 });
 

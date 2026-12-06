@@ -131,4 +131,22 @@ export default class AutomatonWithPathfinding extends Automaton {
     // Arrivé à destination, il n'y a plus de prochaine case.
     this.flowMap[row][col] = false;
   }
+
+  /**
+   * Dessine un carré de couleur au milieu d'une case (ex. pour marquer la destination).
+   *
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {{row: number, col: number}} cell
+   * @param {string} color
+   */
+  drawMarker(ctx, { row, col }, color) {
+    const margin = this.cellSize * 0.2; // un peu plus petit que la case
+    ctx.fillStyle = color;
+    ctx.fillRect(
+      col * this.cellSize + margin,
+      row * this.cellSize + margin,
+      this.cellSize - 2 * margin,
+      this.cellSize - 2 * margin,
+    );
+  }
 }
