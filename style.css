@@ -1,0 +1,13 @@
+body {
+  margin: 0;
+}
+
+canvas {
+  display: block;
+  width: 100dvw;
+  height: 100dvh;
+  /* Couleur visible entre les cases : c'est elle qui dessine la grille. */
+  background: hsl(220, 20%, 6%);
+  /* Les touchers serviront à choisir une destination, pas à zoomer / défiler. */
+  touch-action: none;
+}

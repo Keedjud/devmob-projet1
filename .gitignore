@@ -1,0 +1,15 @@
+# Dépendances et builds
+node_modules/
+dist/
+build/
+
+# Éditeurs et système
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Environnement
+.env
+*.log
